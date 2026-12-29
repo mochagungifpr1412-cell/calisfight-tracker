@@ -1,0 +1,1278 @@
+```html
+<!DOCTYPE html>
+<html lang="id" data-theme="emerald">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>CalisFight Tracker — Calisthenics & Combat PWA</title>
+  <!-- PWA Setup -->
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="icon.png" type="image/png" />
+  <link rel="apple-touch-icon" href="icon.png" />
+  <meta name="theme-color" content="#0b0f19" />
+  <!-- Tailwind CSS & Google Fonts -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    /* ================= THEME DESIGN TOKENS ================= */
+    :root, html[data-theme="emerald"] {
+      --bg: #0b0f19;
+      --bg-card: #111827;
+      --bg-soft: #1a2335;
+      --border: rgba(255,255,255,0.08);
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent: #22c55e;
+      --accent-soft: rgba(34,197,94,0.14);
+      --accent-text: #4ade80;
+      --accent-on: #052e16;
+      --shadow: 0 12px 32px rgba(0,0,0,0.38);
+    }
+    html[data-theme="midnight"] {
+      --bg: #060b16;
+      --bg-card: #0e172a;
+      --bg-soft: #172440;
+      --border: rgba(148,163,184,0.14);
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent: #3b82f6;
+      --accent-soft: rgba(59,130,246,0.15);
+      --accent-text: #60a5fa;
+      --accent-on: #eff6ff;
+    }
+    html[data-theme="crimson"] {
+      --bg: #0e0608;
+      --bg-card: #190d11;
+      --bg-soft: #26141a;
+      --border: rgba(248,113,113,0.15);
+      --text: #fff1f2;
+      --text-muted: #fda4af;
+      --accent: #ef4444;
+      --accent-soft: rgba(239,68,68,0.16);
+      --accent-text: #f87171;
+      --accent-on: #fff1f2;
+    }
+    html[data-theme="light"] {
+      --bg: #f1f5f9;
+      --bg-card: #ffffff;
+      --bg-soft: #e2e8f0;
+      --border: rgba(15,23,42,0.10);
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --accent: #16a34a;
+      --accent-soft: rgba(22,163,74,0.12);
+      --accent-text: #15803d;
+      --accent-on: #ffffff;
+      --shadow: 0 8px 24px rgba(15,23,42,0.08);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 92px;
+      overscroll-behavior-y: contain;
+    }
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 1.25rem;
+      box-shadow: var(--shadow);
+    }
+    .soft-box {
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      border-radius: 0.9rem;
+    }
+    .accent-bg { background: var(--accent); color: var(--accent-on); }
+    .accent-soft-bg { background: var(--accent-soft); color: var(--accent-text); border: 1px solid var(--border); }
+    .accent-text { color: var(--accent-text); }
+    .muted { color: var(--text-muted); }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Hero Gradient Overlay */
+    .hero-overlay {
+      background: linear-gradient(180deg, rgba(11,15,25,0.22) 0%, rgba(11,15,25,0.72) 56%, rgba(11,15,25,0.96) 100%);
+    }
+
+    /* 2-Frame Offline Stickman SVG Animation */
+    @keyframes f1 { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
+    @keyframes f2 { 0%, 49% { opacity: 0; } 50%, 100% { opacity: 1; } }
+    .svg-f1 { animation: f1 1.3s infinite steps(1); }
+    .svg-f2 { animation: f2 1.3s infinite steps(1); }
+
+    input[type=number]::-webkit-inner-spin-button,
+    input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+    input[type=number] { -moz-appearance: textfield; }
+  </style>
+</head>
+<body class="min-h-screen">
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-[200] hidden max-w-[92vw] w-max rounded-2xl px-4 py-2.5 text-xs font-extrabold shadow-2xl"
+       style="background:var(--bg-card); border:1px solid var(--accent); color:var(--text);"></div>
+
+  <!-- Top Header -->
+  <header class="sticky top-0 z-30 backdrop-blur-md" style="background:color-mix(in srgb, var(--bg) 88%, transparent); border-bottom:1px solid var(--border);">
+    <div class="mx-auto flex max-w-lg items-center justify-between px-4 py-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl accent-bg shadow-lg">
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6.5 6.5h11"/><path d="M6.5 17.5h11"/><path d="M4 10v4"/><path d="M20 10v4"/><path d="M2 11v2"/><path d="M22 11v2"/>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 class="truncate text-sm font-extrabold tracking-tight">CalisFight Tracker</h1>
+          <button id="btnHdrProfile" type="button" class="flex items-center gap-1 text-xs font-semibold accent-text">
+            <span id="hdrProfileName" class="truncate max-w-[160px]">Agung</span>
+            <span id="hdrLockBadge" class="text-[10px]">🔒</span>
+            <svg class="h-3 w-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+        </div>
+      </div>
+      <button id="btnHdrBeep" type="button" class="soft-box px-2.5 py-1.5 text-[11px] font-bold flex items-center gap-1 active:scale-95 transition">
+        <span>🔔</span><span id="hdrBeepLbl">10s</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="mx-auto max-w-lg px-4 pt-4 space-y-4">
+
+    <!-- ================= TAB 1: BERANDA ================= -->
+    <section id="tab-beranda" class="space-y-4">
+      <!-- Hero Banner Card -->
+      <div class="card relative overflow-hidden p-5 min-h-[250px] flex flex-col justify-end" style="border-color:color-mix(in srgb, var(--accent) 42%, var(--border));">
+        <img id="homeHeroImg" src="./img/male-1.jpg" alt="Foto Profil"
+             class="absolute inset-0 h-full w-full object-cover object-top transition-all duration-300"
+             onerror="this.classList.add('hidden'); document.getElementById('homeHeroFallback').classList.remove('hidden');" />
+        <div id="homeHeroFallback" class="hidden absolute inset-0 flex items-center justify-end pr-4 pb-2 opacity-20 pointer-events-none">
+          <svg class="h-48 w-48" viewBox="0 0 200 200" fill="none">
+            <circle cx="105" cy="40" r="18" fill="currentColor" style="color:var(--accent)"/>
+            <path d="M72 78 C72 62, 138 62, 138 78 L130 128 L142 185 L118 185 L106 138 L94 185 L70 185 L82 128 Z" fill="currentColor" style="color:var(--accent)"/>
+            <path d="M72 80 L42 64 L54 46 L76 62 Z" fill="currentColor" style="color:var(--accent)"/>
+            <path d="M138 80 L170 68 L178 86 L142 98 Z" fill="currentColor" style="color:var(--accent)"/>
+          </svg>
+        </div>
+        <div class="hero-overlay absolute inset-0"></div>
+
+        <!-- Quick Mode 1 / Mode 2 Photo Toggle -->
+        <button id="btnQuickPhotoMode" type="button" class="absolute top-3.5 right-3.5 z-20 rounded-full px-3 py-1 text-[10px] font-extrabold backdrop-blur-md active:scale-95 transition"
+                style="background:rgba(0,0,0,0.55); color:#f8fafc; border:1px solid rgba(255,255,255,0.22);">
+          📷 <span id="quickPhotoModeLbl">Mode 1</span>
+        </button>
+
+        <div class="relative z-10 flex items-end justify-between gap-3 pt-16">
+          <div class="min-w-0">
+            <span id="homeBadge" class="inline-block rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider accent-soft-bg">Combat • Pro</span>
+            <h2 id="homeName" class="mt-1.5 text-2xl font-black tracking-tight text-white">Agung</h2>
+            <p id="homeRankLine" class="mt-0.5 text-xs font-medium text-slate-200">Level 1 • Rookie • 0/100 XP</p>
+          </div>
+          <div class="flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-2xl backdrop-blur-md"
+               style="background:rgba(34,197,94,0.22); border:1px solid rgba(74,222,128,0.45); color:#ecfdf5;">
+            <span class="text-[9px] font-extrabold uppercase opacity-90">LVL</span>
+            <span id="homeLevel" class="text-2xl font-black leading-none">1</span>
+          </div>
+        </div>
+
+        <div class="relative z-10 mt-3.5">
+          <div class="h-2.5 w-full overflow-hidden rounded-full bg-white/15">
+            <div id="homeXpBar" class="h-full rounded-full transition-all duration-500" style="width:0%; background:var(--accent);"></div>
+          </div>
+        </div>
+
+        <div class="relative z-10 mt-3.5 grid grid-cols-3 gap-2">
+          <div class="rounded-xl p-2 text-center backdrop-blur-md" style="background:rgba(0,0,0,0.42); border:1px solid rgba(255,255,255,0.12);">
+            <div class="text-sm font-black text-white">🔥 <span id="homeStreak">0</span></div>
+            <div class="text-[10px] font-semibold text-slate-300">Streak</div>
+          </div>
+          <div class="rounded-xl p-2 text-center backdrop-blur-md" style="background:rgba(0,0,0,0.42); border:1px solid rgba(255,255,255,0.12);">
+            <div id="homeSessions" class="text-sm font-black text-white">0</div>
+            <div class="text-[10px] font-semibold text-slate-300">Sesi</div>
+          </div>
+          <div class="rounded-xl p-2 text-center backdrop-blur-md" style="background:rgba(0,0,0,0.42); border:1px solid rgba(255,255,255,0.12);">
+            <div id="homeXpTotal" class="text-sm font-black accent-text">0</div>
+            <div class="text-[10px] font-semibold text-slate-300">Total XP</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Prominent Start Button -->
+      <button id="btnHomeStart" type="button" class="flex w-full items-center justify-between rounded-2xl px-5 py-4 accent-bg shadow-xl active:scale-[0.98] transition">
+        <div class="text-left">
+          <div class="text-[10px] font-extrabold uppercase tracking-wider opacity-80">Panduan Step-by-Step</div>
+          <div id="homeStartLabel" class="text-lg font-black">▶ MULAI LATIHAN • PUSH</div>
+        </div>
+        <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-black/20">
+          <svg class="h-6 w-6 ml-0.5" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+        </div>
+      </button>
+
+      <!-- Today's Quick Split Picker -->
+      <div class="card p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-extrabold">Pilih Fokus Hari Ini</h3>
+          <button type="button" onclick="switchTab('latihan')" class="text-[11px] font-bold accent-text">Lihat Semua →</button>
+        </div>
+        <div id="homeQuickDays" class="grid grid-cols-2 gap-2"></div>
+      </div>
+
+      <!-- 4 Attributes Preview -->
+      <div class="card p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-extrabold">4 Atribut Utama</h3>
+          <span id="homeRankPill" class="rounded-full px-2.5 py-0.5 text-[10px] font-bold accent-soft-bg">Rookie</span>
+        </div>
+        <div id="homeAttrs" class="space-y-2.5"></div>
+      </div>
+    </section>
+
+    <!-- ================= TAB 2: LATIHAN ================= -->
+    <section id="tab-latihan" class="hidden space-y-4">
+      <!-- Equipment Filter -->
+      <div class="card p-3 space-y-2">
+        <div class="text-[10px] font-extrabold uppercase tracking-wider muted px-1">Filter Alat Tersedia</div>
+        <div class="grid grid-cols-3 gap-2">
+          <button type="button" data-eq="bodyweight" class="eq-btn soft-box py-2 text-[11px] font-extrabold">Tanpa Alat</button>
+          <button type="button" data-eq="dumbbell" class="eq-btn soft-box py-2 text-[11px] font-extrabold">2 Dumbbell</button>
+          <button type="button" data-eq="pullup" class="eq-btn soft-box py-2 text-[11px] font-extrabold">Pull-up Bar</button>
+        </div>
+      </div>
+
+      <!-- 4-Day Split Tabs -->
+      <div id="dayTabs" class="flex gap-2 overflow-x-auto pb-1 no-scrollbar"></div>
+
+      <!-- Day Summary & Actions -->
+      <div class="card p-4 space-y-3">
+        <div>
+          <h2 id="latTitle" class="text-lg font-black tracking-tight">HARI 1: PUSH</h2>
+          <p id="latSub" class="text-xs muted mt-0.5">Dada, Bahu, Trisep + Combat Striking</p>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="btnLatStart" type="button" class="rounded-xl py-3 text-xs font-black accent-bg active:scale-95 transition">▶ MULAI LATIHAN</button>
+          <button id="btnLatFinish" type="button" class="soft-box rounded-xl py-3 text-xs font-bold active:scale-95 transition">✓ Selesai Sesi</button>
+        </div>
+      </div>
+
+      <!-- Exercises List -->
+      <div id="exerciseList" class="space-y-3"></div>
+    </section>
+
+    <!-- ================= TAB 3: PROGRES ================= -->
+    <section id="tab-progres" class="hidden space-y-4">
+      <!-- Circular Avatar Fighter Card -->
+      <div class="card p-4 flex items-center gap-3.5">
+        <div class="relative h-16 w-16 shrink-0 overflow-hidden rounded-full" style="border:2px solid var(--accent); background:var(--bg-soft);">
+          <img id="progAvatarImg" src="./img/male-1.jpg" alt="Avatar"
+               class="h-full w-full object-cover object-top"
+               onerror="this.classList.add('hidden'); document.getElementById('progAvatarFallback').classList.remove('hidden');" />
+          <div id="progAvatarFallback" class="hidden flex h-full w-full items-center justify-center text-2xl font-black accent-text">A</div>
+        </div>
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center gap-2">
+            <h2 id="progName" class="truncate text-base font-black">Agung</h2>
+            <span id="progRank" class="rounded-full px-2 py-0.5 text-[10px] font-bold accent-soft-bg">Rookie</span>
+          </div>
+          <p id="progSub" class="text-xs muted mt-0.5">Level 1 • 0 XP • Mode Foto 1</p>
+        </div>
+      </div>
+
+      <!-- Stats Summary -->
+      <div class="grid grid-cols-3 gap-2 text-center">
+        <div class="card p-3">
+          <div id="progStreak" class="text-xl font-black text-amber-400">0</div>
+          <div class="text-[10px] muted font-semibold">Streak</div>
+        </div>
+        <div class="card p-3">
+          <div id="progTotalSessions" class="text-xl font-black">0</div>
+          <div class="text-[10px] muted font-semibold">Total Sesi</div>
+        </div>
+        <div class="card p-3">
+          <div id="progGhostCount" class="text-xl font-black accent-text">0</div>
+          <div class="text-[10px] muted font-semibold">Ghost Record</div>
+        </div>
+      </div>
+
+      <!-- 4 Attributes Detailed -->
+      <div class="card p-4 space-y-3">
+        <h3 class="text-sm font-extrabold">Statistik Atribut (PWR / GRIP / CORE / AGI)</h3>
+        <div id="progAttrs" class="space-y-2.5"></div>
+      </div>
+
+      <!-- Ghost Records -->
+      <div class="card p-4 space-y-2.5">
+        <h3 class="text-sm font-extrabold">Ghost Record (Catatan Terakhir)</h3>
+        <div id="ghostList" class="space-y-2 text-xs muted"></div>
+      </div>
+
+      <!-- Workout Log History -->
+      <div class="card p-4 space-y-2.5">
+        <h3 class="text-sm font-extrabold">Riwayat Latihan</h3>
+        <div id="historyList" class="space-y-2 text-xs muted"></div>
+      </div>
+    </section>
+
+    <!-- ================= TAB 4: ATUR ================= -->
+    <section id="tab-atur" class="hidden space-y-4">
+      <!-- Profile Switcher with Portrait Cards -->
+      <div class="card p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-base font-extrabold">👤 Profil Keluarga</h2>
+            <p class="text-xs muted">Pria, Wanita, Lansia × Pemula, Menengah, Pro</p>
+          </div>
+          <button id="btnOpenAddProfile" type="button" class="rounded-xl px-3 py-1.5 text-[11px] font-extrabold accent-bg">+ Tambah</button>
+        </div>
+        <div id="aturProfileGrid" class="grid grid-cols-2 gap-2.5"></div>
+      </div>
+
+      <!-- PIN Lock for Agung -->
+      <div class="card p-4 space-y-3">
+        <div>
+          <h2 class="text-base font-extrabold">🔒 Kunci PIN Profil Agung</h2>
+          <p class="text-xs muted">Default PIN: <strong>1234</strong>. Bisa diubah di bawah.</p>
+        </div>
+        <div class="flex gap-2">
+          <input id="inputNewPin" type="password" inputmode="numeric" maxlength="4" placeholder="PIN baru (4 angka)"
+                 class="soft-box flex-1 px-3 py-2 text-sm font-bold tracking-widest focus:outline-none" />
+          <button id="btnSavePin" type="button" class="rounded-xl px-4 py-2 text-xs font-extrabold accent-bg">Simpan</button>
+        </div>
+      </div>
+
+      <!-- Photo Style Toggle -->
+      <div class="card p-4 space-y-3">
+        <div>
+          <h2 class="text-base font-extrabold">📷 Ganti Gaya Foto: Mode 1 / Mode 2</h2>
+          <p class="text-xs muted">Sumber lokal: <code>./img/male-1.jpg</code>, <code>male-2.jpg</code>, <code>female-1.jpg</code>, <code>female-2.jpg</code></p>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" data-pmode="1" class="pmode-btn soft-box p-3 text-left text-xs font-extrabold">Mode 1 (Normal)</button>
+          <button type="button" data-pmode="2" class="pmode-btn soft-box p-3 text-left text-xs font-extrabold">Mode 2 (Alternatif)</button>
+        </div>
+      </div>
+
+      <!-- 4 Color Themes -->
+      <div class="card p-4 space-y-3">
+        <div>
+          <h2 class="text-base font-extrabold">🎨 Pilihan Tema</h2>
+          <p class="text-xs muted">4 tema warna modern yang tersimpan otomatis.</p>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" data-theme="emerald" class="theme-btn soft-box p-3 text-left text-xs font-bold">🟢 Dark Emerald</button>
+          <button type="button" data-theme="midnight" class="theme-btn soft-box p-3 text-left text-xs font-bold">🔵 Midnight Blue</button>
+          <button type="button" data-theme="crimson" class="theme-btn soft-box p-3 text-left text-xs font-bold">🔴 Crimson Combat</button>
+          <button type="button" data-theme="light" class="theme-btn soft-box p-3 text-left text-xs font-bold">⚪ Light Mode</button>
+        </div>
+      </div>
+
+      <!-- Audio Test -->
+      <div class="card p-4 space-y-3">
+        <div>
+          <h2 class="text-base font-extrabold">🔊 Audio Countdown Timer</h2>
+          <p class="text-xs muted">Bunyi beep gelombang triangle di detik 10, 5..1, & bel selesai.</p>
+        </div>
+        <button id="btnTestSound" type="button" class="w-full rounded-xl py-3 text-xs font-extrabold accent-bg active:scale-95 transition">🔊 Test Suara Timer</button>
+      </div>
+
+      <!-- Custom GIF Override Manager -->
+      <div class="card p-4 space-y-2.5">
+        <h2 class="text-base font-extrabold">🎞️ Kelola GIF Gerakan Kustom</h2>
+        <p class="text-xs muted">Gunakan <code>DEFAULT_GIFS</code> (termasuk <code>./gif/sprawl.webp</code>) atau tempel URL GIF milikmu sendiri.</p>
+        <button id="btnOpenGifMgr" type="button" class="soft-box w-full py-2.5 text-xs font-bold">Buka Pengelola GIF</button>
+      </div>
+
+      <!-- Backup / Export / Reset -->
+      <div class="card p-4 space-y-2.5">
+        <h2 class="text-base font-extrabold">💾 Backup / Export / Reset</h2>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="btnExportJSON" type="button" class="soft-box py-2.5 text-xs font-bold">⬇ Export JSON</button>
+          <label class="soft-box py-2.5 text-center text-xs font-bold cursor-pointer">
+            ⬆ Import JSON
+            <input id="inputImportJSON" type="file" accept=".json" class="hidden" />
+          </label>
+        </div>
+        <button id="btnResetAsk" type="button" class="w-full rounded-xl border border-red-500/40 bg-red-500/10 py-2.5 text-xs font-extrabold text-red-400">↺ Reset Semua Data</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Bottom Navigation Bar (4 Tabs - Ala DompetKu) -->
+  <nav class="fixed bottom-0 left-0 right-0 z-40 backdrop-blur-md" style="background:color-mix(in srgb, var(--bg-card) 94%, transparent); border-top:1px solid var(--border);">
+    <div class="mx-auto grid max-w-lg grid-cols-4 px-2 py-2">
+      <button type="button" data-tab="beranda" class="bnav flex flex-col items-center gap-1 py-1 accent-text">
+        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        <span class="text-[10px] font-bold">Beranda</span>
+      </button>
+      <button type="button" data-tab="latihan" class="bnav flex flex-col items-center gap-1 py-1 muted">
+        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6.5 6.5h11"/><path d="M6.5 17.5h11"/><path d="M4 10v4"/><path d="M20 10v4"/></svg>
+        <span class="text-[10px] font-bold">Latihan</span>
+      </button>
+      <button type="button" data-tab="progres" class="bnav flex flex-col items-center gap-1 py-1 muted">
+        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+        <span class="text-[10px] font-bold">Progres</span>
+      </button>
+      <button type="button" data-tab="atur" class="bnav flex flex-col items-center gap-1 py-1 muted">
+        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.66.16 1.15.72 1.51 1H21a2 2 0 0 1 0 4h-.09c-.66.16-1.15.72-1.51 1z"/></svg>
+        <span class="text-[10px] font-bold">Atur</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Floating Rest Timer Pill -->
+  <div id="floatingRest" class="fixed bottom-20 left-1/2 -translate-x-1/2 z-40 hidden items-center gap-3 rounded-2xl px-4 py-2.5 shadow-2xl"
+       style="background:var(--bg-card); border:1px solid var(--accent);">
+    <div class="text-xs font-extrabold accent-text">REST</div>
+    <div id="floatingRestClock" class="font-mono text-lg font-black">01:00</div>
+    <button id="btnStopRest" type="button" class="soft-box px-2.5 py-1 text-[10px] font-bold">Stop</button>
+  </div>
+
+  <!-- ================= MODAL: GUIDED WORKOUT ================= -->
+  <div id="modalGuided" class="fixed inset-0 z-50 hidden flex-col" style="background:var(--bg);">
+    <div class="flex items-center justify-between px-4 py-3" style="border-bottom:1px solid var(--border);">
+      <div>
+        <div id="gStepLbl" class="text-[11px] font-extrabold uppercase accent-text">Gerakan 1 / 4</div>
+        <div id="gSetLbl" class="text-xs font-semibold muted">Set 1 dari 3</div>
+      </div>
+      <button id="btnCloseGuided" type="button" class="soft-box px-3 py-1.5 text-xs font-bold">Tutup</button>
+    </div>
+    <div class="flex-1 overflow-y-auto px-5 py-5 flex flex-col items-center justify-between space-y-4">
+      <div class="w-full max-w-md space-y-4 text-center">
+        <span id="gType" class="inline-block rounded-full px-3 py-0.5 text-[10px] font-bold uppercase accent-soft-bg">Strength</span>
+        <h2 id="gName" class="text-2xl font-black leading-tight">Push-Up</h2>
+        <p id="gTarget" class="text-xs muted">Target: 8–12 rep</p>
+
+        <div class="card flex h-44 w-full items-center justify-center overflow-hidden">
+          <div id="gSvgBox" class="flex items-center justify-center"></div>
+          <img id="gGifImg" class="hidden h-full w-full object-contain" alt="Panduan Gerakan"
+               onerror="this.classList.add('hidden'); document.getElementById('gSvgBox').classList.remove('hidden');" />
+        </div>
+
+        <div class="card p-4 space-y-3">
+          <div id="gPhase" class="text-xs font-extrabold uppercase text-amber-400">SIAP MULAI</div>
+          <div id="gClock" class="font-mono text-5xl font-black">00:30</div>
+          <div class="flex justify-center gap-2">
+            <button id="btnGToggle" type="button" class="rounded-xl px-5 py-2.5 text-xs font-extrabold accent-bg">▶ Mulai Timer</button>
+            <button id="btnGReset" type="button" class="soft-box px-4 py-2.5 text-xs font-bold">Reset</button>
+          </div>
+        </div>
+        <p id="gTip" class="text-xs muted px-2"></p>
+      </div>
+
+      <div class="w-full max-w-md space-y-2.5">
+        <button id="btnGComplete" type="button" class="w-full rounded-2xl py-4 text-sm font-black accent-bg active:scale-[0.98] transition">✓ Selesai Set Ini</button>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="btnGPrev" type="button" class="soft-box py-3 text-xs font-bold">← Sebelumnya</button>
+          <button id="btnGNext" type="button" class="soft-box py-3 text-xs font-bold">Lanjut →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL: CONTEKAN GERAKAN (?) ================= -->
+  <div id="modalGuide" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/75 p-0 sm:p-4 backdrop-blur-sm">
+    <div class="card w-full max-w-md rounded-b-none sm:rounded-3xl p-5 max-h-[90vh] overflow-y-auto space-y-4">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <span id="gdType" class="inline-block rounded-full px-2 py-0.5 text-[10px] font-bold uppercase accent-soft-bg mb-1">Strength</span>
+          <h3 id="gdTitle" class="text-lg font-black">Nama Gerakan</h3>
+        </div>
+        <button id="btnCloseGuide" type="button" class="soft-box rounded-full px-2.5 py-1 text-xs font-bold">✕</button>
+      </div>
+      <div class="soft-box flex h-44 w-full items-center justify-center overflow-hidden">
+        <div id="gdSvg" class="flex items-center justify-center"></div>
+        <img id="gdImg" class="hidden h-full w-full object-contain" alt="GIF Gerakan"
+             onerror="this.classList.add('hidden'); document.getElementById('gdSvg').classList.remove('hidden');" />
+      </div>
+      <div class="space-y-2 text-xs">
+        <div class="soft-box p-3"><strong class="accent-text">1. Posisi Awal:</strong> <span id="gdStart"></span></div>
+        <div class="soft-box p-3"><strong class="accent-text">2. Eksekusi:</strong> <span id="gdExec"></span></div>
+        <div class="soft-box p-3"><strong class="text-amber-400">3. Fokus:</strong> <span id="gdTips"></span></div>
+      </div>
+      <div class="flex gap-2">
+        <input id="gdGifInput" type="url" placeholder="Tempel URL GIF kustom (opsional)..." class="soft-box flex-1 px-3 py-2 text-xs focus:outline-none" />
+        <button id="btnSaveGif" type="button" class="rounded-xl px-3 py-2 text-xs font-extrabold accent-bg">Simpan</button>
+      </div>
+      <a id="gdYT" href="#" target="_blank" rel="noopener noreferrer" class="flex w-full items-center justify-center gap-2 rounded-xl bg-red-600 py-3 text-xs font-extrabold text-white">
+        ▶ Cari Video Tutorial di YouTube
+      </a>
+    </div>
+  </div>
+
+  <!-- ================= MODAL: ADD PROFILE ================= -->
+  <div id="modalAddProfile" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+    <div class="card w-full max-w-sm p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-black">Tambah Profil Keluarga</h3>
+        <button id="btnCloseAddProfile" type="button" class="soft-box rounded-full px-2.5 py-1 text-xs font-bold">✕</button>
+      </div>
+      <input id="newProfName" type="text" placeholder="Nama (misal: Ayah, Ibu, Adik)" class="soft-box w-full px-3 py-2.5 text-sm focus:outline-none" />
+      <div class="grid grid-cols-2 gap-2">
+        <select id="newProfCat" class="soft-box px-2.5 py-2.5 text-xs font-bold">
+          <option value="pria">Pria</option>
+          <option value="wanita">Wanita</option>
+          <option value="lansia">Lansia</option>
+        </select>
+        <select id="newProfLvl" class="soft-box px-2.5 py-2.5 text-xs font-bold">
+          <option value="pemula">Pemula</option>
+          <option value="menengah">Menengah</option>
+          <option value="pro">Pro</option>
+        </select>
+      </div>
+      <button id="btnCreateProfile" type="button" class="w-full rounded-xl py-3 text-xs font-extrabold accent-bg">Buat & Aktifkan Profil</button>
+    </div>
+  </div>
+
+  <!-- ================= MODAL: PIN LOCK ================= -->
+  <div id="modalPin" class="fixed inset-0 z-[120] hidden items-center justify-center bg-black/85 p-4 backdrop-blur-sm">
+    <div class="card w-full max-w-xs p-6 text-center space-y-4">
+      <div class="text-3xl">🔒</div>
+      <h3 class="text-base font-black">Profil Terkunci</h3>
+      <p class="text-xs muted">Masukkan PIN 4 angka untuk membuka <strong id="pinTargetName">Agung</strong>.</p>
+      <input id="pinInput" type="password" inputmode="numeric" maxlength="4" placeholder="••••"
+             class="soft-box w-full py-3 text-center text-2xl font-black tracking-[0.5em] focus:outline-none" />
+      <div class="grid grid-cols-2 gap-2">
+        <button id="btnCancelPin" type="button" class="soft-box py-2.5 text-xs font-bold">Batal</button>
+        <button id="btnSubmitPin" type="button" class="rounded-xl py-2.5 text-xs font-extrabold accent-bg">Buka</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL: GIF MANAGER ================= -->
+  <div id="modalGifMgr" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/80 p-0 sm:p-4 backdrop-blur-sm">
+    <div class="card w-full max-w-md rounded-b-none sm:rounded-3xl p-5 max-h-[85vh] flex flex-col space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-black">Kelola Custom GIF</h3>
+        <button id="btnCloseGifMgr" type="button" class="soft-box rounded-full px-2.5 py-1 text-xs font-bold">✕</button>
+      </div>
+      <div id="gifMgrList" class="flex-1 overflow-y-auto space-y-2 pr-1"></div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL: RESET CONFIRM ================= -->
+  <div id="modalReset" class="fixed inset-0 z-[130] hidden items-center justify-center bg-black/85 p-4 backdrop-blur-sm">
+    <div class="card w-full max-w-xs p-6 text-center space-y-4">
+      <div class="text-3xl">⚠️</div>
+      <h3 class="text-base font-black">Reset Semua Data?</h3>
+      <p class="text-xs muted">Semua progres, XP, riwayat, dan profil tambahan akan dikembalikan ke awal.</p>
+      <div class="grid grid-cols-2 gap-2">
+        <button id="btnCancelReset" type="button" class="soft-box py-2.5 text-xs font-bold">Batal</button>
+        <button id="btnConfirmReset" type="button" class="rounded-xl bg-red-600 py-2.5 text-xs font-extrabold text-white">Ya, Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ================= 1. DEFAULT_GIFS (Zero External URLs) =================
+    const DEFAULT_GIFS = {
+  // === PUSH ===
+  "Push-Up": "https://media.giphy.com/media/SX9pF45td2gIniqSBm/giphy.gif",
+  "Knee Push-Up": "https://media.giphy.com/media/06NfV8dSsO6oPf2KB2/giphy.gif",
+  "Diamond Push-Up": "https://media.giphy.com/media/JZPaw2Y2oENHcZrHja/giphy.gif",
+  "Pike Push-Up": "https://media.giphy.com/media/EBluiNdrfnAoSXCV4r/giphy.gif",
+  "Archer Push-Up": "https://media.giphy.com/media/VMHlHB183jqD1qZeKv/giphy.gif",
+  "Dips": "https://media.giphy.com/media/mHRfFJaKFnnjbgPe7l/giphy.gif",
+  "Planche Lean": "https://media.giphy.com/media/S8wXKKw2DMO2vgS73G/giphy.gif",
+  "Dumbbell Floor Press": "https://media.giphy.com/media/kc5BMUYOaxAnIsNR7i/giphy.gif",
+  "Dumbbell Shoulder Press": "https://media.giphy.com/media/QiGl2gpgUX5GwKlnpy/giphy.gif",
+
+  // === PULL ===
+  "Pull-Up": "https://media.giphy.com/media/K55x1hsxRuqdniXhXH/giphy.gif",
+  "Chin-Up": "https://media.giphy.com/media/2RBUoqeL1GVkPNaBLO/giphy.gif",
+  "Scapula Pull-Up": "https://media.giphy.com/media/oIIH2QW4lUtIJnRQ73/giphy.gif",
+  "Dumbbell Row": "https://media.giphy.com/media/14hVbZladhqo00/giphy.gif",
+
+  // === CORE ===
+  "Plank": "https://media.giphy.com/media/ZcteOOkovIh9HaVFjT/giphy.gif",
+  "Hollow Body Hold": "https://media.giphy.com/media/aCpoubakLOvfvi7e0K/giphy.gif",
+  "Superman Hold": "https://media.giphy.com/media/Df0bV2cUpLmf6AQKzJ/giphy.gif",
+  "Tucked L-Sit Hold": "https://media.giphy.com/media/UsrZ5Ch1hNuETjL44l/giphy.gif",
+  "Hyperextension Hold": "https://media.giphy.com/media/3Kt4aegPDXUFy1gswK/giphy.gif",
+  "Reverse Crunch": "https://media.giphy.com/media/chMEggxfebYTvHkNNG/giphy.gif",
+
+  // === LEGS ===
+  "Squat": "https://media.giphy.com/media/13qNgjjIAYSwLe/giphy.gif",
+  "Goblet Squat": "https://media.giphy.com/media/MdRI2tmI5e7HX7P76U/giphy.gif",
+  "Romanian Deadlift": "https://media.giphy.com/media/uLEIRpuHd1GJnbkz6S/giphy.gif",
+  "Pistol Squat": "https://media.giphy.com/media/xUPGcJGpd7ALzeLUOY/giphy.gif",
+
+  // === COMBAT ===
+  "Shadowboxing": "https://media.giphy.com/media/1l5YWI71mMAgW9jOPf/giphy.gif",
+  "Sprawl": "./gif/sprawl.webp"
+};
+
+    // ================= 2. WEB AUDIO ENGINE (TRIANGLE WAVE) =================
+    let audioCtx = null;
+    function unlockAudio() {
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!audioCtx && AC) audioCtx = new AC();
+        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+      } catch (e) {}
+    }
+    function playBeep(freq = 880, dur = 0.14, vol = 0.75) {
+      unlockAudio();
+      if (!audioCtx) return;
+      try {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + dur);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(audioCtx.currentTime);
+        osc.stop(audioCtx.currentTime + dur);
+      } catch (e) {}
+    }
+    function playFinishChime() {
+      playBeep(1046, 0.18, 0.85);
+      setTimeout(() => playBeep(1318, 0.28, 0.85), 170);
+      if (navigator.vibrate) navigator.vibrate([180, 80, 260]);
+    }
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(window._tId);
+      window._tId = setTimeout(() => el.classList.add('hidden'), 2400);
+    }
+
+    // ================= 3. OFFLINE 2-FRAME SVG STICKMAN =================
+    function getStickmanSvg(kind) {
+      const c = 'var(--accent)', m = 'var(--text-muted)';
+      const svgs = {
+        push: `<svg viewBox="0 0 200 110" class="h-36 w-60"><line x1="15" y1="92" x2="185" y2="92" stroke="${m}" stroke-width="3" opacity=".4"/><g class="svg-f1"><circle cx="148" cy="40" r="9" fill="${c}"/><path d="M139 46 L52 78 L42 89" stroke="${c}" stroke-width="11" stroke-linecap="round" fill="none"/><path d="M132 50 L136 88" stroke="${c}" stroke-width="8" stroke-linecap="round" opacity=".85"/></g><g class="svg-f2"><circle cx="152" cy="64" r="9" fill="${c}"/><path d="M142 68 L52 80 L42 89" stroke="${c}" stroke-width="11" stroke-linecap="round" fill="none"/><path d="M132 69 L118 78 L138 88" stroke="${c}" stroke-width="8" stroke-linecap="round" fill="none" opacity=".85"/></g></svg>`,
+        pull: `<svg viewBox="0 0 200 120" class="h-36 w-60"><line x1="30" y1="16" x2="170" y2="16" stroke="${m}" stroke-width="5" stroke-linecap="round"/><g class="svg-f1"><circle cx="100" cy="48" r="9" fill="${c}"/><path d="M100 58 L100 90" stroke="${c}" stroke-width="14" stroke-linecap="round"/><path d="M94 90 L88 114 M106 90 L112 114" stroke="${c}" stroke-width="7" stroke-linecap="round"/><path d="M89 60 L74 18 M111 60 L126 18" stroke="${c}" stroke-width="6" stroke-linecap="round" opacity=".85"/></g><g class="svg-f2"><circle cx="100" cy="24" r="9" fill="${c}"/><path d="M100 34 L100 68" stroke="${c}" stroke-width="14" stroke-linecap="round"/><path d="M94 68 L88 94 M106 68 L112 94" stroke="${c}" stroke-width="7" stroke-linecap="round"/><path d="M88 38 L68 48 L74 18 M112 38 L132 48 L126 18" stroke="${c}" stroke-width="6" stroke-linecap="round" fill="none" opacity=".85"/></g></svg>`,
+        legs: `<svg viewBox="0 0 200 120" class="h-36 w-60"><line x1="25" y1="106" x2="175" y2="106" stroke="${m}" stroke-width="3" opacity=".4"/><g class="svg-f1"><circle cx="100" cy="24" r="9" fill="${c}"/><path d="M100 34 L100 66" stroke="${c}" stroke-width="14" stroke-linecap="round"/><path d="M94 66 L90 102 M106 66 L110 102" stroke="${c}" stroke-width="8" stroke-linecap="round"/></g><g class="svg-f2"><circle cx="88" cy="46" r="9" fill="${c}"/><path d="M88 56 L78 80" stroke="${c}" stroke-width="14" stroke-linecap="round"/><path d="M78 80 L114 78 L108 103" stroke="${c}" stroke-width="8" stroke-linecap="round" fill="none"/><path d="M88 60 L128 58" stroke="${c}" stroke-width="6" stroke-linecap="round" opacity=".85"/></g></svg>`,
+        core: `<svg viewBox="0 0 200 110" class="h-36 w-60"><line x1="15" y1="92" x2="185" y2="92" stroke="${m}" stroke-width="3" opacity=".4"/><g class="svg-f1"><circle cx="48" cy="70" r="9" fill="${c}"/><path d="M58 74 L125 78 L168 68" stroke="${c}" stroke-width="12" stroke-linecap="round" fill="none"/></g><g class="svg-f2"><circle cx="72" cy="46" r="9" fill="${c}"/><path d="M78 56 L112 78 L146 46" stroke="${c}" stroke-width="12" stroke-linecap="round" fill="none"/></g></svg>`,
+        combat: `<svg viewBox="0 0 200 120" class="h-36 w-60"><line x1="25" y1="106" x2="175" y2="106" stroke="${m}" stroke-width="3" opacity=".4"/><g class="svg-f1"><circle cx="88" cy="28" r="9" fill="${c}"/><path d="M88 38 L86 72" stroke="${c}" stroke-width="14" stroke-linecap="round"/><path d="M82 72 L68 103 M92 72 L106 103" stroke="${c}" stroke-width="8" stroke-linecap="round"/><path d="M88 46 L112 38" stroke="${c}" stroke-width="7" stroke-linecap="round"/></g><g class="svg-f2"><circle cx="94" cy="30" r="9" fill="${c}"/><path d="M94 40 L88 72" stroke="${c}" stroke-width="14" stroke-linecap="round"/><path d="M82 72 L68 103 M92 72 L108 103" stroke="${c}" stroke-width="8" stroke-linecap="round"/><path d="M94 44 L148 40" stroke="#f59e0b" stroke-width="8" stroke-linecap="round"/></g></svg>`
+      };
+      return svgs[kind] || svgs.push;
+    }
+
+    // ================= 4. 4-DAY SPLIT DATA =================
+    const SPLIT_DAYS = [
+      {
+        id: 'push', name: 'Push', title: 'HARI 1: PUSH', sub: 'Dada, Bahu, Trisep + Combat Striking', attr: 'pwr',
+        exercises: [
+          { name: 'Push-Up', type: 'Strength', unit: 'rep', sets: 3, target: 12, rest: 60, svg: 'push', eq: 'bodyweight', start: 'Posisi plank tangan selebar bahu.', exec: 'Turunkan dada mendekati lantai lalu dorong naik penuh.', tips: 'Jaga punggung & pinggul lurus.' },
+          { name: 'Diamond Push-Up', type: 'Strength', unit: 'rep', sets: 3, target: 10, rest: 75, svg: 'push', eq: 'bodyweight', start: 'Satukan jempol & telunjuk di bawah dada.', exec: 'Tekuk siku terkontrol dan dorong ke atas.', tips: 'Fokus rasakan tekanan di trisep.' },
+          { name: 'Pike Push-Up', type: 'Strength', unit: 'rep', sets: 3, target: 8, rest: 90, svg: 'push', eq: 'bodyweight', start: 'Angkat pinggul membentuk huruf V terbalik.', exec: 'Turunkan kepala di depan garis tangan lalu dorong.', tips: 'Bagus untuk kekuatan bahu.' },
+          { name: 'Dumbbell Floor Press', type: 'Strength', unit: 'rep', sets: 3, target: 10, rest: 75, svg: 'push', eq: 'dumbbell', start: 'Berbaring di lantai pegang 2 dumbbell.', exec: 'Dorong dumbbell lurus ke atas sampai lengan terkunci.', tips: 'Berhenti sebentar saat siku menyentuh lantai.' },
+          { name: 'Dumbbell Shoulder Press', type: 'Strength', unit: 'rep', sets: 3, target: 10, rest: 75, svg: 'push', eq: 'dumbbell', start: 'Berdiri tegak dumbbell sejajar bahu.', exec: 'Dorong ke atas kepala dengan kontrol.', tips: 'Kencangkan perut agar punggung tidak melengkung.' },
+          { name: 'Dips', type: 'Strength', unit: 'rep', sets: 3, target: 10, rest: 90, svg: 'push', eq: 'pullup', start: 'Tumpu kedua tangan pada palang dips/bangku.', exec: 'Turun ~90° lalu dorong naik penuh.', tips: 'Jauhkan bahu dari telinga.' },
+          { name: 'Shadowboxing', type: 'Cardio', unit: 'detik', sets: 3, target: 180, rest: 60, svg: 'combat', eq: 'all', start: 'Pasang stance tinju seimbang.', exec: 'Kombinasi jab-cross, hook & head movement 3 menit.', tips: 'Putar pinggul tiap melepaskan pukulan.' }
+        ]
+      },
+      {
+        id: 'pull', name: 'Pull', title: 'HARI 2: PULL', sub: 'Punggung, Bisep + Clinch & Grip', attr: 'grip',
+        exercises: [
+          { name: 'Pull-Up', type: 'Strength', unit: 'rep', sets: 3, target: 8, rest: 90, svg: 'pull', eq: 'pullup', start: 'Gantung dengan pegangan selebar bahu.', exec: 'Tarik dada ke arah palang, turun perlahan.', tips: 'Hindari mengayun kaki.' },
+          { name: 'Chin-Up', type: 'Strength', unit: 'rep', sets: 3, target: 8, rest: 90, svg: 'pull', eq: 'pullup', start: 'Telapak tangan menghadap wajah.', exec: 'Tarik dagu melewati palang dengan kontrol.', tips: 'Sangat baik melatih bisep & punggung.' },
+          { name: 'Scapula Pull-Up', type: 'Warmup', unit: 'rep', sets: 3, target: 12, rest: 45, svg: 'pull', eq: 'pullup', start: 'Bergantung lurus tanpa menekuk siku.', exec: 'Tarik bahu ke bawah dan remas belikat.', tips: 'Fondasi penting untuk grip kuat.' },
+          { name: 'Dumbbell Row', type: 'Strength', unit: 'rep', sets: 3, target: 12, rest: 60, svg: 'pull', eq: 'dumbbell', start: 'Condongkan badan ke depan pegang dumbbell.', exec: 'Tarik dumbbell ke arah pinggang.', tips: 'Remas punggung atas di puncak gerakan.' },
+          { name: 'Sprawl', type: 'Combat', unit: 'rep', sets: 3, target: 10, rest: 60, svg: 'combat', eq: 'all', start: 'Stance combat aktif.', exec: 'Jatuhkan pinggul & kaki ke belakang cepat lalu bangkit.', tips: 'Jaga dada tetap siaga menghadap depan.' }
+        ]
+      },
+      {
+        id: 'core', name: 'Core', title: 'HARI 3: CORE', sub: 'Perut, Stabilitas + Punggung Bawah', attr: 'core',
+        exercises: [
+          { name: 'Plank', type: 'Hold', unit: 'detik', sets: 3, target: 45, rest: 45, svg: 'core', eq: 'all', start: 'Tumpu siku sejajar bahu, badan lurus.', exec: 'Tahan otot perut & bokong tetap kencang.', tips: 'Jangan menahan napas selama hold.' },
+          { name: 'Hollow Body Hold', type: 'Hold', unit: 'detik', sets: 3, target: 30, rest: 45, svg: 'core', eq: 'all', start: 'Telentang, rapatkan pinggang bawah ke lantai.', exec: 'Angkat bahu dan kaki lurus sedikit dari lantai.', tips: 'Jangan biarkan punggung bawah melengkung.' },
+          { name: 'Superman Hold', type: 'Hold', unit: 'detik', sets: 3, target: 30, rest: 45, svg: 'core', eq: 'all', start: 'Tengkurap lurus di lantai.', exec: 'Angkat dada, lengan, dan kaki bersamaan.', tips: 'Pandangan tetap menghadap lantai.' },
+          { name: 'Tucked L-Sit Hold', type: 'Hold', unit: 'detik', sets: 3, target: 20, rest: 60, svg: 'core', eq: 'all', start: 'Tumpu kedua tangan lurus di lantai/bangku.', exec: 'Angkat lutut ke arah dada dan tahan tubuh.', tips: 'Kunci siku lurus & tekan bahu ke bawah.' },
+          { name: 'Reverse Crunch', type: 'Strength', unit: 'rep', sets: 3, target: 15, rest: 45, svg: 'core', eq: 'all', start: 'Telentang lutut ditekuk 90°.', exec: 'Angkat pinggul ke arah dada dengan kontrol.', tips: 'Turunkan perlahan tanpa menghentak.' }
+        ]
+      },
+      {
+        id: 'legs', name: 'Legs', title: 'HARI 4: LEGS', sub: 'Kaki, Keseimbangan + Footwork', attr: 'agi',
+        exercises: [
+          { name: 'Squat', type: 'Strength', unit: 'rep', sets: 3, target: 15, rest: 60, svg: 'legs', eq: 'bodyweight', start: 'Berdiri kaki selebar bahu.', exec: 'Turunkan pinggul seperti duduk lalu dorong berdiri.', tips: 'Jaga dada tegak & tumit menempel.' },
+          { name: 'Goblet Squat', type: 'Strength', unit: 'rep', sets: 3, target: 12, rest: 75, svg: 'legs', eq: 'dumbbell', start: 'Pegang satu dumbbell di depan dada.', exec: 'Turun squat dalam dengan punggung tegak.', tips: 'Siku berada di dalam lutut saat di bawah.' },
+          { name: 'Romanian Deadlift', type: 'Strength', unit: 'rep', sets: 3, target: 12, rest: 75, svg: 'legs', eq: 'dumbbell', start: 'Berdiri tegak pegang 2 dumbbell di depan paha.', exec: 'Dorong pinggul ke belakang hingga paha belakang tertarik.', tips: 'Punggung wajib tetap lurus.' },
+          { name: 'Pistol Squat', type: 'Strength', unit: 'rep', sets: 3, target: 6, rest: 90, svg: 'legs', eq: 'bodyweight', start: 'Berdiri satu kaki, kaki lain lurus ke depan.', exec: 'Turun terkontrol lalu dorong berdiri kembali.', tips: 'Boleh berpegangan ringan untuk keseimbangan.' }
+        ]
+      }
+    ];
+
+    // ================= 5. STATE MANAGEMENT =================
+    const STORE_KEY = 'calisfight_pwa_v1';
+    let state = null;
+    let curDayIdx = 0;
+    let draftSets = {};
+    let floatingRestInt = null;
+
+    function createProfile(id, name, category, level, locked = false, pin = '1234') {
+      return {
+        id, name, category, level, locked, pin,
+        photoMode: 1, equipment: 'bodyweight',
+        xp: 0, streak: 0, lastDate: null,
+        attrs: { pwr: 12, grip: 12, core: 12, agi: 12 },
+        ghosts: {}, history: []
+      };
+    }
+    function defaultState() {
+      return {
+        theme: 'emerald',
+        activeId: 'agung',
+        customGifs: {},
+        profiles: [
+          createProfile('agung', 'Agung', 'pria', 'pro', true, '1234'),
+          createProfile('ibu', 'Ibu', 'wanita', 'pemula', false, ''),
+          createProfile('ayah', 'Ayah', 'lansia', 'pemula', false, '')
+        ]
+      };
+    }
+    function loadState() {
+      try { state = JSON.parse(localStorage.getItem(STORE_KEY)); } catch (e) {}
+      if (!state || !Array.isArray(state.profiles) || state.profiles.length === 0) {
+        state = defaultState();
+        saveState();
+      }
+      document.documentElement.setAttribute('data-theme', state.theme || 'emerald');
+    }
+    function saveState() {
+      try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {}
+    }
+    function getP() {
+      return state.profiles.find(p => p.id === state.activeId) || state.profiles[0];
+    }
+    function getPhotoPath(p) {
+      const m = p.photoMode === 2 ? 2 : 1;
+      return p.category === 'wanita' ? `./img/female-${m}.jpg` : `./img/male-${m}.jpg`;
+    }
+    function getExerciseGif(name) {
+      return (state.customGifs && state.customGifs[name]) || DEFAULT_GIFS[name] || '';
+    }
+    function getLevelInfo(xp) {
+      const level = Math.floor(xp / 100) + 1;
+      const cur = xp % 100;
+      const rank = level >= 12 ? 'Champion' : level >= 8 ? 'Striker' : level >= 4 ? 'Contender' : 'Rookie';
+      return { level, cur, rank };
+    }
+    function getFilteredExercises(day, eq) {
+      return day.exercises.filter(ex => ex.eq === 'all' || eq === 'bodyweight' ? ex.eq !== 'dumbbell' : ex.eq === eq || ex.eq === 'all');
+    }
+    function findExerciseByName(name) {
+      for (const d of SPLIT_DAYS) for (const ex of d.exercises) if (ex.name === name) return ex;
+      return null;
+    }
+
+    // ================= 6. NAVIGATION =================
+    window.switchTab = function(tab) {
+      ['beranda', 'latihan', 'progres', 'atur'].forEach(t => {
+        document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
+      });
+      document.querySelectorAll('.bnav').forEach(b => {
+        const active = b.dataset.tab === tab;
+        b.classList.toggle('accent-text', active);
+        b.classList.toggle('muted', !active);
+      });
+    };
+    document.querySelectorAll('.bnav').forEach(b => b.addEventListener('click', () => {
+      unlockAudio();
+      switchTab(b.dataset.tab);
+    }));
+
+    // ================= 7. RENDER UI =================
+    function renderAll() {
+      const p = getP();
+      const { level, cur, rank } = getLevelInfo(p.xp);
+      const day = SPLIT_DAYS[curDayIdx];
+
+      // Header
+      document.getElementById('hdrProfileName').textContent = p.name;
+      document.getElementById('hdrLockBadge').classList.toggle('hidden', !p.locked);
+
+      // Home Hero Banner
+      const heroImg = document.getElementById('homeHeroImg');
+      document.getElementById('homeHeroFallback').classList.add('hidden');
+      heroImg.classList.remove('hidden');
+      heroImg.src = getPhotoPath(p);
+      document.getElementById('quickPhotoModeLbl').textContent = `Mode ${p.photoMode || 1}`;
+      document.getElementById('homeBadge').textContent = `${p.category.toUpperCase()} • ${p.level.toUpperCase()}`;
+      document.getElementById('homeName').textContent = p.name;
+      document.getElementById('homeRankLine').textContent = `Level ${level} • ${rank} • ${cur}/100 XP`;
+      document.getElementById('homeLevel').textContent = level;
+      document.getElementById('homeXpBar').style.width = cur + '%';
+      document.getElementById('homeStreak').textContent = p.streak;
+      document.getElementById('homeSessions').textContent = p.history.length;
+      document.getElementById('homeXpTotal').textContent = p.xp;
+      document.getElementById('homeRankPill').textContent = rank;
+      document.getElementById('homeStartLabel').textContent = `▶ MULAI LATIHAN • ${day.name.toUpperCase()}`;
+
+      // Home Quick Days
+      document.getElementById('homeQuickDays').innerHTML = SPLIT_DAYS.map((d, i) => `
+        <button type="button" onclick="curDayIdx=${i}; renderAll(); switchTab('latihan');"
+                class="soft-box p-3 text-left active:scale-95 transition"
+                style="border-color:${i === curDayIdx ? 'var(--accent)' : 'var(--border)'}">
+          <div class="text-xs font-extrabold ${i === curDayIdx ? 'accent-text' : ''}">${d.title}</div>
+          <div class="text-[10px] muted truncate mt-0.5">${d.sub}</div>
+        </button>
+      `).join('');
+
+      // Attributes HTML
+      const attrHtml = [
+        { k: 'pwr', l: 'PWR (Power & Striking)', c: '#f59e0b' },
+        { k: 'grip', l: 'GRIP (Clinch & Pull)', c: '#a855f7' },
+        { k: 'core', l: 'CORE (Stabilitas)', c: '#22c55e' },
+        { k: 'agi', l: 'AGI (Footwork & Legs)', c: '#3b82f6' }
+      ].map(a => `
+        <div>
+          <div class="flex justify-between text-[11px] font-bold mb-1">
+            <span>${a.l}</span><span>${p.attrs[a.k] || 10}</span>
+          </div>
+          <div class="h-2 w-full overflow-hidden rounded-full" style="background:var(--bg-soft);">
+            <div class="h-full rounded-full transition-all duration-500" style="width:${Math.min(100, p.attrs[a.k] || 10)}%; background:${a.c};"></div>
+          </div>
+        </div>
+      `).join('');
+      document.getElementById('homeAttrs').innerHTML = attrHtml;
+      document.getElementById('progAttrs').innerHTML = attrHtml;
+
+      // Tab Latihan
+      document.querySelectorAll('.eq-btn').forEach(b => {
+        const active = b.dataset.eq === p.equipment;
+        b.style.borderColor = active ? 'var(--accent)' : 'var(--border)';
+        b.style.color = active ? 'var(--accent-text)' : 'var(--text)';
+      });
+      document.getElementById('dayTabs').innerHTML = SPLIT_DAYS.map((d, i) => `
+        <button type="button" onclick="curDayIdx=${i}; renderAll();"
+                class="shrink-0 rounded-xl px-4 py-2 text-xs font-extrabold ${i === curDayIdx ? 'accent-bg' : 'soft-box muted'}">
+          ${d.title}
+        </button>
+      `).join('');
+      document.getElementById('latTitle').textContent = day.title;
+      document.getElementById('latSub').textContent = day.sub;
+
+      const list = getFilteredExercises(day, p.equipment);
+      document.getElementById('exerciseList').innerHTML = list.map(ex => {
+        const ghost = p.ghosts[ex.name];
+        if (!draftSets[ex.name] || draftSets[ex.name].length !== ex.sets) {
+          draftSets[ex.name] = Array(ex.sets).fill('');
+        }
+        return `
+          <div class="card p-3.5 space-y-2.5">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                  <span class="rounded-md px-1.5 py-0.5 text-[10px] font-bold uppercase accent-soft-bg">${ex.type}</span>
+                  ${ex.unit === 'detik' ? `<button type="button" onclick="openGuided('${ex.name}')" class="rounded-md px-1.5 py-0.5 text-[10px] font-bold bg-amber-500/20 text-amber-400">⏱ ${ex.target}s</button>` : ''}
+                  <button type="button" onclick="startFloatingRest(${ex.rest})" class="rounded-md px-1.5 py-0.5 text-[10px] font-bold soft-box muted">Rest ${ex.rest}s</button>
+                </div>
+                <h4 class="text-sm font-extrabold">${ex.name}</h4>
+                <p class="text-[11px] muted mt-0.5">${ghost ? `Ghost Record: ${ghost.join(', ')} ${ex.unit}` : `Target: ${ex.sets} set × ${ex.target} ${ex.unit}`}</p>
+              </div>
+              <button type="button" onclick="openGuide('${ex.name}')" class="soft-box flex h-8 w-8 shrink-0 items-center justify-center text-xs font-black">?</button>
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              ${Array.from({ length: ex.sets }).map((_, idx) => `
+                <div>
+                  <label class="block text-[10px] muted text-center mb-1">Set ${idx + 1}</label>
+                  <input type="number" inputmode="numeric" value="${draftSets[ex.name][idx] || ''}" placeholder="${ex.target}"
+                         oninput="draftSets['${ex.name}'][${idx}] = this.value"
+                         class="soft-box w-full py-2 text-center text-sm font-extrabold focus:outline-none" />
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Tab Progres
+      const avImg = document.getElementById('progAvatarImg');
+      document.getElementById('progAvatarFallback').classList.add('hidden');
+      avImg.classList.remove('hidden');
+      avImg.src = getPhotoPath(p);
+      document.getElementById('progAvatarFallback').textContent = p.name[0].toUpperCase();
+      document.getElementById('progName').textContent = p.name;
+      document.getElementById('progRank').textContent = rank;
+      document.getElementById('progSub').textContent = `Level ${level} • ${p.xp} XP • Mode Foto ${p.photoMode || 1}`;
+      document.getElementById('progStreak').textContent = p.streak;
+      document.getElementById('progTotalSessions').textContent = p.history.length;
+      document.getElementById('progGhostCount').textContent = Object.keys(p.ghosts).length;
+
+      const ghostKeys = Object.keys(p.ghosts);
+      document.getElementById('ghostList').innerHTML = ghostKeys.length
+        ? ghostKeys.map(k => `<div class="soft-box flex justify-between px-3 py-2"><span class="font-bold" style="color:var(--text);">${k}</span><span class="accent-text font-extrabold">${p.ghosts[k].join(', ')}</span></div>`).join('')
+        : '<p class="italic muted">Belum ada Ghost Record. Selesaikan sesi latihan pertamamu!</p>';
+
+      document.getElementById('historyList').innerHTML = p.history.length
+        ? p.history.slice(0, 12).map(h => `<div class="soft-box flex justify-between items-center px-3 py-2"><div><div class="font-bold" style="color:var(--text);">${h.title}</div><div class="text-[10px] muted">${h.date}</div></div><span class="accent-text font-extrabold">+${h.xp} XP</span></div>`).join('')
+        : '<p class="italic muted">Belum ada riwayat sesi.</p>';
+
+      // Tab Atur: Profile Portrait Grid
+      document.getElementById('aturProfileGrid').innerHTML = state.profiles.map(pr => `
+        <button type="button" onclick="trySwitchProfile('${pr.id}')"
+                class="relative overflow-hidden rounded-2xl p-3 text-left min-h-[135px] flex flex-col justify-end"
+                style="border:2px solid ${pr.id === state.activeId ? 'var(--accent)' : 'var(--border)'}; background:var(--bg-soft);">
+          <img src="${getPhotoPath(pr)}" alt="${pr.name}" class="absolute inset-0 h-full w-full object-cover object-top" onerror="this.style.display='none'" />
+          <div class="hero-overlay absolute inset-0"></div>
+          <div class="relative z-10">
+            <div class="text-xs font-black text-white">${pr.name} ${pr.locked ? '🔒' : ''}</div>
+            <div class="text-[10px] text-slate-300 font-semibold">${pr.category.toUpperCase()} • ${pr.level.toUpperCase()}</div>
+            ${pr.id === state.activeId ? '<span class="mt-1 inline-block rounded px-1.5 py-0.5 text-[9px] font-extrabold accent-bg">Aktif</span>' : ''}
+          </div>
+        </button>
+      `).join('');
+
+      document.querySelectorAll('.pmode-btn').forEach(b => {
+        const active = parseInt(b.dataset.pmode, 10) === (p.photoMode || 1);
+        b.style.borderColor = active ? 'var(--accent)' : 'var(--border)';
+        b.style.color = active ? 'var(--accent-text)' : 'var(--text)';
+      });
+      document.querySelectorAll('.theme-btn').forEach(b => {
+        const active = b.dataset.theme === state.theme;
+        b.style.borderColor = active ? 'var(--accent)' : 'var(--border)';
+        b.style.color = active ? 'var(--accent-text)' : 'var(--text)';
+      });
+    }
+
+    // ================= 8. GUIDED WORKOUT & TIMERS =================
+    let gList = [], gIdx = 0, gSet = 1, gRest = false, gSec = 0, gInt = null;
+    window.openGuided = function(startName = null) {
+      unlockAudio();
+      const p = getP();
+      gList = getFilteredExercises(SPLIT_DAYS[curDayIdx], p.equipment);
+      if (!gList.length) return showToast('Tidak ada gerakan untuk filter ini.');
+      gIdx = startName ? Math.max(0, gList.findIndex(x => x.name === startName)) : 0;
+      gSet = 1; gRest = false;
+      document.getElementById('modalGuided').classList.remove('hidden');
+      document.getElementById('modalGuided').classList.add('flex');
+      renderGuided();
+    };
+    function formatTime(sec) {
+      return `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
+    }
+    function renderGuided() {
+      clearInterval(gInt); gInt = null;
+      const ex = gList[gIdx];
+      document.getElementById('gStepLbl').textContent = `Gerakan ${gIdx + 1} / ${gList.length}`;
+      document.getElementById('gSetLbl').textContent = gRest ? 'ISTIRAHAT' : `Set ${gSet} dari ${ex.sets}`;
+      document.getElementById('gType').textContent = ex.type;
+      document.getElementById('gName').textContent = ex.name;
+      document.getElementById('gTarget').textContent = `Target: ${ex.target} ${ex.unit}`;
+      document.getElementById('gTip').textContent = ex.tips;
+
+      const gifUrl = getExerciseGif(ex.name);
+      const svgBox = document.getElementById('gSvgBox');
+      const img = document.getElementById('gGifImg');
+      svgBox.innerHTML = getStickmanSvg(ex.svg);
+      if (gifUrl) {
+        img.src = gifUrl;
+        img.classList.remove('hidden');
+        svgBox.classList.add('hidden');
+      } else {
+        img.classList.add('hidden');
+        svgBox.classList.remove('hidden');
+      }
+
+      gSec = gRest ? (ex.rest || 60) : (ex.unit === 'detik' ? ex.target : 0);
+      document.getElementById('gPhase').textContent = gRest ? 'REST TIMER' : (ex.unit === 'detik' ? 'DURATION TIMER' : 'HITUNG REPETISI MANUAL');
+      document.getElementById('gClock').textContent = formatTime(gSec);
+      document.getElementById('btnGToggle').textContent = '▶ Mulai Timer';
+      if (gRest) toggleGTimer();
+    }
+    function toggleGTimer() {
+      unlockAudio();
+      if (gInt) {
+        clearInterval(gInt); gInt = null;
+        document.getElementById('btnGToggle').textContent = '▶ Lanjut';
+        return;
+      }
+      if (gSec <= 0) return;
+      document.getElementById('btnGToggle').textContent = '⏸ Jeda';
+      gInt = setInterval(() => {
+        gSec--;
+        document.getElementById('gClock').textContent = formatTime(gSec);
+        if (gSec === 10 || (gSec >= 1 && gSec <= 5)) playBeep(880, 0.14, 0.8);
+        if (gSec <= 0) {
+          clearInterval(gInt); gInt = null;
+          playFinishChime();
+          showToast(gRest ? 'Istirahat selesai! Lanjut set.' : 'Waktu hold selesai!');
+          if (gRest) { gRest = false; renderGuided(); }
+        }
+      }, 1000);
+    }
+
+    window.startFloatingRest = function(sec) {
+      unlockAudio();
+      clearInterval(floatingRestInt);
+      let rem = sec;
+      const box = document.getElementById('floatingRest');
+      const clk = document.getElementById('floatingRestClock');
+      box.classList.remove('hidden'); box.classList.add('flex');
+      clk.textContent = formatTime(rem);
+      floatingRestInt = setInterval(() => {
+        rem--;
+        clk.textContent = formatTime(rem);
+        if (rem === 10 || (rem >= 1 && rem <= 5)) playBeep(880, 0.14, 0.8);
+        if (rem <= 0) {
+          clearInterval(floatingRestInt);
+          playFinishChime();
+          box.classList.add('hidden'); box.classList.remove('flex');
+          showToast('Rest selesai!');
+        }
+      }, 1000);
+    };
+
+    // ================= 9. GUIDE MODAL (?) & GIF MANAGER =================
+    let curGuideName = '';
+    window.openGuide = function(name) {
+      const ex = findExerciseByName(name);
+      if (!ex) return;
+      curGuideName = name;
+      document.getElementById('gdType').textContent = ex.type;
+      document.getElementById('gdTitle').textContent = ex.name;
+      document.getElementById('gdStart').textContent = ex.start;
+      document.getElementById('gdExec').textContent = ex.exec;
+      document.getElementById('gdTips').textContent = ex.tips;
+      document.getElementById('gdGifInput').value = state.customGifs[name] || '';
+      const svg = document.getElementById('gdSvg');
+      const img = document.getElementById('gdImg');
+      svg.innerHTML = getStickmanSvg(ex.svg);
+      const url = getExerciseGif(name);
+      if (url) {
+        img.src = url;
+        img.classList.remove('hidden');
+        svg.classList.add('hidden');
+      } else {
+        img.classList.add('hidden');
+        svg.classList.remove('hidden');
+      }
+      document.getElementById('gdYT').href = `https://www.youtube.com/results?search_query=${encodeURIComponent(name + ' proper form tutorial')}`;
+      document.getElementById('modalGuide').classList.remove('hidden');
+      document.getElementById('modalGuide').classList.add('flex');
+    };
+
+    // ================= 10. PROFILE SWITCHING & PIN =================
+    let pendingProfId = null;
+    window.trySwitchProfile = function(id) {
+      const target = state.profiles.find(x => x.id === id);
+      if (!target) return;
+      if (target.locked && target.id !== state.activeId) {
+        pendingProfId = id;
+        document.getElementById('pinTargetName').textContent = target.name;
+        document.getElementById('pinInput').value = '';
+        document.getElementById('modalPin').classList.remove('hidden');
+        document.getElementById('modalPin').classList.add('flex');
+      } else {
+        state.activeId = id; draftSets = {}; saveState(); renderAll();
+        showToast(`Profil aktif: ${target.name}`);
+      }
+    };
+
+    // ================= 11. EVENT LISTENERS =================
+    document.getElementById('btnHdrProfile').addEventListener('click', () => switchTab('atur'));
+    document.getElementById('btnHdrBeep').addEventListener('click', () => { playBeep(880, 0.14, 0.8); showToast('Beep aktif (10s & 5s..1s)'); });
+    document.getElementById('btnHomeStart').addEventListener('click', () => { switchTab('latihan'); openGuided(); });
+    document.getElementById('btnLatStart').addEventListener('click', () => openGuided());
+    document.getElementById('btnCloseGuided').addEventListener('click', () => {
+      clearInterval(gInt); gInt = null;
+      document.getElementById('modalGuided').classList.add('hidden');
+      document.getElementById('modalGuided').classList.remove('flex');
+    });
+    document.getElementById('btnGToggle').addEventListener('click', toggleGTimer);
+    document.getElementById('btnGReset').addEventListener('click', renderGuided);
+    document.getElementById('btnGComplete').addEventListener('click', () => {
+      const ex = gList[gIdx];
+      if (gRest) { gRest = false; renderGuided(); return; }
+      if (gSet < ex.sets) { gSet++; gRest = true; renderGuided(); }
+      else if (gIdx < gList.length - 1) { gIdx++; gSet = 1; gRest = false; renderGuided(); }
+      else {
+        clearInterval(gInt); gInt = null;
+        document.getElementById('modalGuided').classList.add('hidden');
+        document.getElementById('modalGuided').classList.remove('flex');
+        showToast('Panduan selesai! Ketuk "Selesai Sesi" untuk klaim XP.');
+      }
+    });
+    document.getElementById('btnGPrev').addEventListener('click', () => { if (gIdx > 0) { gIdx--; gSet = 1; gRest = false; renderGuided(); } });
+    document.getElementById('btnGNext').addEventListener('click', () => { if (gIdx < gList.length - 1) { gIdx++; gSet = 1; gRest = false; renderGuided(); } });
+    document.getElementById('btnStopRest').addEventListener('click', () => {
+      clearInterval(floatingRestInt);
+      document.getElementById('floatingRest').classList.add('hidden');
+      document.getElementById('floatingRest').classList.remove('flex');
+    });
+
+    document.getElementById('btnLatFinish').addEventListener('click', () => {
+      unlockAudio();
+      const p = getP(), day = SPLIT_DAYS[curDayIdx];
+      getFilteredExercises(day, p.equipment).forEach(ex => {
+        const vals = (draftSets[ex.name] || []).map(v => String(v).trim()).filter(Boolean);
+        if (vals.length) p.ghosts[ex.name] = vals;
+      });
+      p.xp += 50;
+      p.attrs[day.attr] = Math.min(100, (p.attrs[day.attr] || 10) + 4);
+      const today = new Date().toISOString().split('T')[0];
+      if (p.lastDate !== today) { p.streak++; p.lastDate = today; }
+      p.history.unshift({ date: today, title: day.title, xp: 50 });
+      draftSets = {};
+      saveState(); playFinishChime(); renderAll();
+      showToast('Sesi selesai! +50 XP tersimpan.');
+    });
+
+    document.getElementById('btnQuickPhotoMode').addEventListener('click', () => {
+      const p = getP();
+      p.photoMode = p.photoMode === 2 ? 1 : 2;
+      saveState(); renderAll();
+      showToast(`Gaya foto: Mode ${p.photoMode}`);
+    });
+    document.querySelectorAll('.pmode-btn').forEach(b => b.addEventListener('click', () => {
+      getP().photoMode = parseInt(b.dataset.pmode, 10);
+      saveState(); renderAll();
+      showToast(`Gaya foto: Mode ${getP().photoMode}`);
+    }));
+    document.querySelectorAll('.eq-btn').forEach(b => b.addEventListener('click', () => {
+      getP().equipment = b.dataset.eq;
+      saveState(); renderAll();
+    }));
+    document.querySelectorAll('.theme-btn').forEach(b => b.addEventListener('click', () => {
+      state.theme = b.dataset.theme;
+      document.documentElement.setAttribute('data-theme', state.theme);
+      saveState(); renderAll();
+      showToast(`Tema diubah: ${b.textContent}`);
+    }));
+    document.getElementById('btnTestSound').addEventListener('click', () => {
+      unlockAudio();
+      playBeep(880, 0.14, 0.85);
+      setTimeout(() => playFinishChime(), 220);
+      showToast('Suara timer berfungsi!');
+    });
+
+    document.getElementById('btnCloseGuide').addEventListener('click', () => {
+      document.getElementById('modalGuide').classList.add('hidden');
+      document.getElementById('modalGuide').classList.remove('flex');
+    });
+    document.getElementById('btnSaveGif').addEventListener('click', () => {
+      const url = document.getElementById('gdGifInput').value.trim();
+      if (url) state.customGifs[curGuideName] = url;
+      else delete state.customGifs[curGuideName];
+      saveState(); showToast('GIF kustom disimpan!');
+      openGuide(curGuideName);
+    });
+    document.getElementById('btnOpenGifMgr').addEventListener('click', () => {
+      const keys = Object.keys(DEFAULT_GIFS);
+      document.getElementById('gifMgrList').innerHTML = keys.map(k => `
+        <div class="soft-box p-2.5 space-y-1.5">
+          <div class="text-xs font-bold">${k} ${DEFAULT_GIFS[k] ? '<span class="accent-text text-[10px]">(Bawaan: '+DEFAULT_GIFS[k]+')</span>' : ''}</div>
+          <div class="flex gap-1.5">
+            <input id="gm_${k.replace(/\s+/g, '_')}" type="url" value="${state.customGifs[k] || ''}" placeholder="URL GIF kustom..." class="flex-1 rounded-lg px-2 py-1 text-[11px] bg-black/20 border border-white/10" />
+            <button type="button" onclick="saveGifMgr('${k}')" class="rounded-lg px-2.5 py-1 text-[11px] font-bold accent-bg">OK</button>
+          </div>
+        </div>
+      `).join('');
+      document.getElementById('modalGifMgr').classList.remove('hidden');
+      document.getElementById('modalGifMgr').classList.add('flex');
+    });
+    window.saveGifMgr = function(key) {
+      const v = document.getElementById('gm_' + key.replace(/\s+/g, '_')).value.trim();
+      if (v) state.customGifs[key] = v;
+      else delete state.customGifs[key];
+      saveState(); showToast(`GIF "${key}" diperbarui!`);
+    };
+    document.getElementById('btnCloseGifMgr').addEventListener('click', () => {
+      document.getElementById('modalGifMgr').classList.add('hidden');
+      document.getElementById('modalGifMgr').classList.remove('flex');
+    });
+
+    document.getElementById('btnOpenAddProfile').addEventListener('click', () => {
+      document.getElementById('modalAddProfile').classList.remove('hidden');
+      document.getElementById('modalAddProfile').classList.add('flex');
+    });
+    document.getElementById('btnCloseAddProfile').addEventListener('click', () => {
+      document.getElementById('modalAddProfile').classList.add('hidden');
+      document.getElementById('modalAddProfile').classList.remove('flex');
+    });
+    document.getElementById('btnCreateProfile').addEventListener('click', () => {
+      const name = document.getElementById('newProfName').value.trim();
+      if (!name) return showToast('Isi nama profil terlebih dahulu.');
+      const id = 'p_' + Date.now();
+      state.profiles.push(createProfile(id, name, document.getElementById('newProfCat').value, document.getElementById('newProfLvl').value, false, ''));
+      state.activeId = id; draftSets = {}; saveState();
+      document.getElementById('newProfName').value = '';
+      document.getElementById('modalAddProfile').classList.add('hidden');
+      document.getElementById('modalAddProfile').classList.remove('flex');
+      renderAll(); showToast(`Profil ${name} dibuat!`);
+    });
+
+    document.getElementById('btnCancelPin').addEventListener('click', () => {
+      document.getElementById('modalPin').classList.add('hidden');
+      document.getElementById('modalPin').classList.remove('flex');
+    });
+    document.getElementById('btnSubmitPin').addEventListener('click', () => {
+      const target = state.profiles.find(x => x.id === pendingProfId);
+      if (target && document.getElementById('pinInput').value.trim() === (target.pin || '1234')) {
+        state.activeId = target.id; draftSets = {}; saveState(); renderAll();
+        document.getElementById('modalPin').classList.add('hidden');
+        document.getElementById('modalPin').classList.remove('flex');
+        showToast(`Selamat datang, ${target.name}!`);
+      } else {
+        showToast('PIN salah!');
+      }
+    });
+    document.getElementById('btnSavePin').addEventListener('click', () => {
+      const pin = document.getElementById('inputNewPin').value.trim();
+      if (!/^\d{4}$/.test(pin)) return showToast('PIN harus 4 digit angka.');
+      const agung = state.profiles.find(x => x.id === 'agung');
+      if (agung) { agung.pin = pin; agung.locked = true; saveState(); document.getElementById('inputNewPin').value = ''; showToast('PIN Agung berhasil diubah!'); }
+    });
+
+    document.getElementById('btnExportJSON').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const u = URL.createObjectURL(blob), a = document.createElement('a');
+      a.href = u; a.download = 'calisfight-backup.json'; a.click(); URL.revokeObjectURL(u);
+      showToast('Backup JSON diunduh.');
+    });
+    document.getElementById('inputImportJSON').addEventListener('change', (e) => {
+      const file = e.target.files[0]; if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (parsed && Array.isArray(parsed.profiles)) {
+            state = parsed; saveState();
+            document.documentElement.setAttribute('data-theme', state.theme || 'emerald');
+            renderAll(); showToast('Backup berhasil dipulihkan!');
+          } else showToast('Format JSON tidak cocok.');
+        } catch (err) { showToast('Gagal membaca file JSON.'); }
+      };
+      reader.readAsText(file);
+    });
+    document.getElementById('btnResetAsk').addEventListener('click', () => {
+      document.getElementById('modalReset').classList.remove('hidden');
+      document.getElementById('modalReset').classList.add('flex');
+    });
+    document.getElementById('btnCancelReset').addEventListener('click', () => {
+      document.getElementById('modalReset').classList.add('hidden');
+      document.getElementById('modalReset').classList.remove('flex');
+    });
+    document.getElementById('btnConfirmReset').addEventListener('click', () => {
+      localStorage.removeItem(STORE_KEY);
+      state = defaultState(); draftSets = {}; saveState();
+      document.documentElement.setAttribute('data-theme', state.theme);
+      document.getElementById('modalReset').classList.add('hidden');
+      document.getElementById('modalReset').classList.remove('flex');
+      renderAll(); showToast('Semua data telah direset.');
+    });
+
+    // Init
+    loadState();
+    renderAll();
+
+    // ================= 12. PWA SERVICE WORKER =================
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
+```
