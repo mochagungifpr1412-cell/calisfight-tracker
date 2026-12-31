@@ -1,4 +1,4 @@
-const CACHE_NAME = 'calisfight-v1';
+const CACHE_NAME = 'calisfight-v2';
 const ASSETS = [
   './',
   './index.html',
