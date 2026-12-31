@@ -99,6 +99,65 @@
       background: linear-gradient(180deg, rgba(11,15,25,0.22) 0%, rgba(11,15,25,0.72) 56%, rgba(11,15,25,0.96) 100%);
     }
 
+    /* Profile Dropdown Styles */
+    .profile-dropdown-wrap { position: relative; }
+    .profile-dropdown-menu {
+      position: absolute;
+      top: calc(100% + 8px);
+      left: 0;
+      width: 245px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 1rem;
+      box-shadow: 0 18px 40px rgba(0,0,0,0.55);
+      z-index: 60;
+      overflow: hidden;
+    }
+    .profile-dropdown-list {
+      max-height: 220px;
+      overflow-y: auto;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .dd-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 0.75rem;
+      background: transparent;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .dd-item:hover { background: var(--bg-soft); }
+    .dd-item.active {
+      background: var(--accent-soft);
+      border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+    }
+    .dd-del-btn {
+      flex-shrink: 0;
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: #f87171;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .dd-del-btn:hover { background: rgba(239,68,68,0.15); }
+    .dd-del-btn:disabled {
+      opacity: 0.25;
+      cursor: not-allowed;
+    }
+
     /* 2-Frame Offline Stickman SVG Animation */
     @keyframes f1 { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
     @keyframes f2 { 0%, 49% { opacity: 0; } 50%, 100% { opacity: 1; } }
@@ -125,13 +184,21 @@
             <path d="M6.5 6.5h11"/><path d="M6.5 17.5h11"/><path d="M4 10v4"/><path d="M20 10v4"/><path d="M2 11v2"/><path d="M22 11v2"/>
           </svg>
         </div>
-        <div class="min-w-0">
+        <div class="min-w-0 profile-dropdown-wrap">
           <h1 class="truncate text-sm font-extrabold tracking-tight">CalisFight Tracker</h1>
           <button id="btnHdrProfile" type="button" class="flex items-center gap-1 text-xs font-semibold accent-text">
             <span id="hdrProfileName" class="truncate max-w-[160px]">Agung</span>
             <span id="hdrLockBadge" class="text-[10px]">🔒</span>
-            <svg class="h-3 w-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m6 9 6 6 6-6"/></svg>
+            <svg id="hdrProfileArrow" class="h-3 w-3 shrink-0 transition-transform duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m6 9 6 6 6-6"/></svg>
           </button>
+
+          <!-- Dropdown Semua Profil (Pindah & Hapus) -->
+          <div id="profileDropdownMenu" class="profile-dropdown-menu hidden">
+            <div class="px-3 py-2 text-[10px] font-extrabold uppercase tracking-wider muted" style="border-bottom:1px solid var(--border);">
+              Pilih / Hapus Profil
+            </div>
+            <div id="profileDropdownList" class="profile-dropdown-list"></div>
+          </div>
         </div>
       </div>
       <button id="btnHdrBeep" type="button" class="soft-box px-2.5 py-1.5 text-[11px] font-bold flex items-center gap-1 active:scale-95 transition">
@@ -568,41 +635,41 @@
   <script>
     // ================= 1. DEFAULT_GIFS (Zero External URLs) =================
     const DEFAULT_GIFS = {
-  // === PUSH ===
-  "Push-Up": "https://media.giphy.com/media/SX9pF45td2gIniqSBm/giphy.gif",
-  "Knee Push-Up": "https://media.giphy.com/media/06NfV8dSsO6oPf2KB2/giphy.gif",
-  "Diamond Push-Up": "https://media.giphy.com/media/JZPaw2Y2oENHcZrHja/giphy.gif",
-  "Pike Push-Up": "https://media.giphy.com/media/EBluiNdrfnAoSXCV4r/giphy.gif",
-  "Archer Push-Up": "https://media.giphy.com/media/VMHlHB183jqD1qZeKv/giphy.gif",
-  "Dips": "https://media.giphy.com/media/mHRfFJaKFnnjbgPe7l/giphy.gif",
-  "Planche Lean": "https://media.giphy.com/media/S8wXKKw2DMO2vgS73G/giphy.gif",
-  "Dumbbell Floor Press": "https://media.giphy.com/media/kc5BMUYOaxAnIsNR7i/giphy.gif",
-  "Dumbbell Shoulder Press": "https://media.giphy.com/media/QiGl2gpgUX5GwKlnpy/giphy.gif",
+      // === PUSH ===
+      "Push-Up": "https://media.giphy.com/media/SX9pF45td2gIniqSBm/giphy.gif",
+      "Knee Push-Up": "https://media.giphy.com/media/06NfV8dSsO6oPf2KB2/giphy.gif",
+      "Diamond Push-Up": "https://media.giphy.com/media/JZPaw2Y2oENHcZrHja/giphy.gif",
+      "Pike Push-Up": "https://media.giphy.com/media/EBluiNdrfnAoSXCV4r/giphy.gif",
+      "Archer Push-Up": "https://media.giphy.com/media/VMHlHB183jqD1qZeKv/giphy.gif",
+      "Dips": "https://media.giphy.com/media/mHRfFJaKFnnjbgPe7l/giphy.gif",
+      "Planche Lean": "https://media.giphy.com/media/S8wXKKw2DMO2vgS73G/giphy.gif",
+      "Dumbbell Floor Press": "https://media.giphy.com/media/kc5BMUYOaxAnIsNR7i/giphy.gif",
+      "Dumbbell Shoulder Press": "https://media.giphy.com/media/QiGl2gpgUX5GwKlnpy/giphy.gif",
 
-  // === PULL ===
-  "Pull-Up": "https://media.giphy.com/media/K55x1hsxRuqdniXhXH/giphy.gif",
-  "Chin-Up": "https://media.giphy.com/media/2RBUoqeL1GVkPNaBLO/giphy.gif",
-  "Scapula Pull-Up": "https://media.giphy.com/media/oIIH2QW4lUtIJnRQ73/giphy.gif",
-  "Dumbbell Row": "https://media.giphy.com/media/14hVbZladhqo00/giphy.gif",
+      // === PULL ===
+      "Pull-Up": "https://media.giphy.com/media/K55x1hsxRuqdniXhXH/giphy.gif",
+      "Chin-Up": "https://media.giphy.com/media/2RBUoqeL1GVkPNaBLO/giphy.gif",
+      "Scapula Pull-Up": "https://media.giphy.com/media/oIIH2QW4lUtIJnRQ73/giphy.gif",
+      "Dumbbell Row": "https://media.giphy.com/media/14hVbZladhqo00/giphy.gif",
 
-  // === CORE ===
-  "Plank": "https://media.giphy.com/media/ZcteOOkovIh9HaVFjT/giphy.gif",
-  "Hollow Body Hold": "https://media.giphy.com/media/aCpoubakLOvfvi7e0K/giphy.gif",
-  "Superman Hold": "https://media.giphy.com/media/Df0bV2cUpLmf6AQKzJ/giphy.gif",
-  "Tucked L-Sit Hold": "https://media.giphy.com/media/UsrZ5Ch1hNuETjL44l/giphy.gif",
-  "Hyperextension Hold": "https://media.giphy.com/media/3Kt4aegPDXUFy1gswK/giphy.gif",
-  "Reverse Crunch": "https://media.giphy.com/media/chMEggxfebYTvHkNNG/giphy.gif",
+      // === CORE ===
+      "Plank": "https://media.giphy.com/media/ZcteOOkovIh9HaVFjT/giphy.gif",
+      "Hollow Body Hold": "https://media.giphy.com/media/aCpoubakLOvfvi7e0K/giphy.gif",
+      "Superman Hold": "https://media.giphy.com/media/Df0bV2cUpLmf6AQKzJ/giphy.gif",
+      "Tucked L-Sit Hold": "https://media.giphy.com/media/UsrZ5Ch1hNuETjL44l/giphy.gif",
+      "Hyperextension Hold": "https://media.giphy.com/media/3Kt4aegPDXUFy1gswK/giphy.gif",
+      "Reverse Crunch": "https://media.giphy.com/media/chMEggxfebYTvHkNNG/giphy.gif",
 
-  // === LEGS ===
-  "Squat": "https://media.giphy.com/media/13qNgjjIAYSwLe/giphy.gif",
-  "Goblet Squat": "https://media.giphy.com/media/MdRI2tmI5e7HX7P76U/giphy.gif",
-  "Romanian Deadlift": "https://media.giphy.com/media/uLEIRpuHd1GJnbkz6S/giphy.gif",
-  "Pistol Squat": "https://media.giphy.com/media/xUPGcJGpd7ALzeLUOY/giphy.gif",
+      // === LEGS ===
+      "Squat": "https://media.giphy.com/media/13qNgjjIAYSwLe/giphy.gif",
+      "Goblet Squat": "https://media.giphy.com/media/MdRI2tmI5e7HX7P76U/giphy.gif",
+      "Romanian Deadlift": "https://media.giphy.com/media/uLEIRpuHd1GJnbkz6S/giphy.gif",
+      "Pistol Squat": "https://media.giphy.com/media/xUPGcJGpd7ALzeLUOY/giphy.gif",
 
-  // === COMBAT ===
-  "Shadowboxing": "https://media.giphy.com/media/1l5YWI71mMAgW9jOPf/giphy.gif",
-  "Sprawl": "./gif/sprawl.webp"
-};
+      // === COMBAT ===
+      "Shadowboxing": "https://media.giphy.com/media/1l5YWI71mMAgW9jOPf/giphy.gif",
+      "Sprawl": "./gif/sprawl.webp"
+    };
 
     // ================= 2. WEB AUDIO ENGINE (TRIANGLE WAVE) =================
     let audioCtx = null;
@@ -779,6 +846,66 @@
       unlockAudio();
       switchTab(b.dataset.tab);
     }));
+
+    // ================= 6B. PROFILE DROPDOWN (HEADER) =================
+    function closeProfileDropdown() {
+      const menu = document.getElementById('profileDropdownMenu');
+      const arrow = document.getElementById('hdrProfileArrow');
+      if (menu) menu.classList.add('hidden');
+      if (arrow) arrow.style.transform = 'rotate(0deg)';
+    }
+
+    function renderProfileDropdown() {
+      const list = document.getElementById('profileDropdownList');
+      if (!list) return;
+      const canDelete = state.profiles.length > 1;
+      list.innerHTML = state.profiles.map(pr => {
+        const active = pr.id === state.activeId;
+        return `
+          <div class="dd-item ${active ? 'active' : ''}" onclick="closeProfileDropdown(); trySwitchProfile('${pr.id}');">
+            <div class="min-w-0 flex-1">
+              <div class="truncate text-xs font-extrabold ${active ? 'accent-text' : ''}">
+                ${pr.name} ${pr.locked ? '🔒' : ''}
+              </div>
+              <div class="text-[10px] muted font-semibold">
+                ${pr.category.toUpperCase()} • ${pr.level.toUpperCase()}${active ? ' • Aktif' : ''}
+              </div>
+            </div>
+            <button type="button"
+              class="dd-del-btn"
+              ${canDelete ? '' : 'disabled'}
+              onclick="event.stopPropagation(); deleteProfile('${pr.id}');"
+              title="${canDelete ? 'Hapus profil' : 'Minimal 1 profil'}">🗑</button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    window.deleteProfile = function(id) {
+      if (state.profiles.length <= 1) {
+        showToast('Minimal harus ada 1 profil.');
+        return;
+      }
+      const target = state.profiles.find(x => x.id === id);
+      if (!target) return;
+
+      if (confirm(`Hapus profil "${target.name}"?\nSemua data latihan & XP profil ini akan ikut terhapus.`)) {
+        state.profiles = state.profiles.filter(x => x.id !== id);
+        if (state.activeId === id) {
+          state.activeId = state.profiles[0].id;
+          draftSets = {};
+        }
+        saveState();
+        renderAll();
+        renderProfileDropdown();
+        showToast(`Profil "${target.name}" dihapus.`);
+      }
+    };
+
+    document.addEventListener('click', (e) => {
+      const wrap = document.querySelector('.profile-dropdown-wrap');
+      if (wrap && !wrap.contains(e.target)) closeProfileDropdown();
+    });
 
     // ================= 7. RENDER UI =================
     function renderAll() {
@@ -1069,7 +1196,19 @@
     };
 
     // ================= 11. EVENT LISTENERS =================
-    document.getElementById('btnHdrProfile').addEventListener('click', () => switchTab('atur'));
+    document.getElementById('btnHdrProfile').addEventListener('click', (e) => {
+      e.stopPropagation();
+      const menu = document.getElementById('profileDropdownMenu');
+      const arrow = document.getElementById('hdrProfileArrow');
+      const isHidden = menu.classList.contains('hidden');
+      if (isHidden) {
+        renderProfileDropdown();
+        menu.classList.remove('hidden');
+        arrow.style.transform = 'rotate(180deg)';
+      } else {
+        closeProfileDropdown();
+      }
+    });
     document.getElementById('btnHdrBeep').addEventListener('click', () => { playBeep(880, 0.14, 0.8); showToast('Beep aktif (10s & 5s..1s)'); });
     document.getElementById('btnHomeStart').addEventListener('click', () => { switchTab('latihan'); openGuided(); });
     document.getElementById('btnLatStart').addEventListener('click', () => openGuided());
