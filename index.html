@@ -521,7 +521,11 @@
         <div class="card p-4 space-y-3">
           <div id="gPhase" class="text-xs font-extrabold uppercase text-amber-400">SIAP MULAI</div>
           <div id="gClock" class="font-mono text-5xl font-black">00:30</div>
-          <div class="flex justify-center gap-2">
+          <div id="gRepDisplay" class="hidden py-1">
+            <div id="gRepCount" class="text-5xl font-black accent-text">12 REP</div>
+            <div class="text-xs muted mt-1 font-semibold">Hitung sendiri • Langsung klik "Selesai Set Ini"</div>
+          </div>
+          <div id="gTimerControls" class="flex justify-center gap-2">
             <button id="btnGToggle" type="button" class="rounded-xl px-5 py-2.5 text-xs font-extrabold accent-bg">▶ Mulai Timer</button>
             <button id="btnGReset" type="button" class="soft-box px-4 py-2.5 text-xs font-bold">Reset</button>
           </div>
@@ -633,7 +637,7 @@
   </div>
 
   <script>
-    // ================= 1. DEFAULT_GIFS (Zero External URLs) =================
+    // ================= 1. DEFAULT_GIFS =================
     const DEFAULT_GIFS = {
       // === PUSH ===
       "Push-Up": "https://media.giphy.com/media/SX9pF45td2gIniqSBm/giphy.gif",
@@ -1100,11 +1104,28 @@
         svgBox.classList.remove('hidden');
       }
 
-      gSec = gRest ? (ex.rest || 60) : (ex.unit === 'detik' ? ex.target : 0);
-      document.getElementById('gPhase').textContent = gRest ? 'REST TIMER' : (ex.unit === 'detik' ? 'DURATION TIMER' : 'HITUNG REPETISI MANUAL');
-      document.getElementById('gClock').textContent = formatTime(gSec);
-      document.getElementById('btnGToggle').textContent = '▶ Mulai Timer';
-      if (gRest) toggleGTimer();
+      const isTimerMode = gRest || ex.unit === 'detik';
+      const clockEl = document.getElementById('gClock');
+      const repBox = document.getElementById('gRepDisplay');
+      const timerBtns = document.getElementById('gTimerControls');
+
+      if (isTimerMode) {
+        gSec = gRest ? (ex.rest || 60) : ex.target;
+        document.getElementById('gPhase').textContent = gRest ? 'REST TIMER' : 'DURATION TIMER';
+        clockEl.textContent = formatTime(gSec);
+        clockEl.classList.remove('hidden');
+        timerBtns.classList.remove('hidden');
+        repBox.classList.add('hidden');
+        document.getElementById('btnGToggle').textContent = '▶ Mulai Timer';
+        if (gRest) toggleGTimer();
+      } else {
+        gSec = 0;
+        document.getElementById('gPhase').textContent = 'TARGET REPETISI';
+        document.getElementById('gRepCount').textContent = `${ex.target} REP`;
+        clockEl.classList.add('hidden');
+        timerBtns.classList.add('hidden');
+        repBox.classList.remove('hidden');
+      }
     }
     function toggleGTimer() {
       unlockAudio();
